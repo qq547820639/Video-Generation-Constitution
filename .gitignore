@@ -14,3 +14,7 @@
 # Misc
 *.tmp
 *.log
+
+# Local AI collaborator data
+.codebuddy/
+.workbuddy/
