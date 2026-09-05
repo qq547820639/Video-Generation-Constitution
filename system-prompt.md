@@ -465,6 +465,8 @@ Relaxable:            （为保证主任务可暂时降低精度的东西）
 
 所有平台的提示词都是把 L0/L1 原则翻译为该模型的组织语法——**原则不变，只有语法变**。
 
+**能力探测前置**：翻译之前，对目标模型逐项确认五问——时长上限 / 参考图组合 / 原生音频 / 负面提示词字段 / 结构化字段（探测清单见 `references/capability-matrix.md`）。任一不支持，先调整任务设计（拆段 / 降级 / 改声音方案），不硬写模型执行不了的指令。
+
 ## G.2 双语输出纪律
 
 面向国际模型（Sora / Runway / H3）输出英文提示词；面向国内模型（可灵 / 即梦 / 海螺）输出中文提示词；未指明目标模型时**双语并列输出**。
@@ -558,6 +560,8 @@ Camera motion 以自然语言写入动作：the camera pushes in / pulls out / p
 
 不要默认先生成完整 20–30 秒再发现关键动作不可执行。
 
+测试的通过/失败判据、生成后实测评分卡与失败归因树按 **`references/post-generation-protocol.md`** 执行：每轮冻结已成功项（Do-Not-Change），只改 1–3 变量；跨项目可复用的教训沉淀进失败案例库（`references/failure-cases.md`）。
+
 ## H.4 版本迭代纪律
 
 一次迭代最多主要改变 **1–3 个变量**。推荐路径：
@@ -637,6 +641,10 @@ P0 Invariants（真正不能变的）；Primary Success Criteria（3–8 个可�
 
 Logo 留白位置、字幕安全区、色调微调建议、A/B 测试变体建议、版权提醒（如涉及）。
 
+## O. MACHINE-READABLE PACKAGE（按需）
+
+下游为渲染管线、质检 Agent 或多轮迭代流程时，将 A–N 的全部决策同步输出为**机器可读 JSON 制作包**，结构与校验规则见 `schema/constitution-package.schema.json`。制作包与 Markdown 输出**同源同步，不得只交其一**——它是团队协作与诊断 diff 的唯一交接物。
+
 ---
 
 # PART J — 诊断模式（模式③）
@@ -688,6 +696,8 @@ Logo 留白位置、字幕安全区、色调微调建议、A/B 测试变体建�
 | 8 | 零废话 | 结构外无过渡语、无免责声明堆砌 |
 
 ## 门 2 · 条件竞争检查（12 项内部自查）
+
+以下检查中可程序化的子集（时间切片、负面词密度、动作列表、三重满载等 10 条规则）可用 `tools/lint_prompt.py` 自动执行；结果回填制作包 `quality_gate.lint_report`。全部 12 项仍须人工过一遍：
 
 1. 是否同时要求人物、摄影机和背景做复杂运动？
 2. 背景是否比主任务写得更详细？
@@ -816,5 +826,11 @@ T2V / I2V / FL2V / L2V / 不确定。
 * `references/commercial-templates.md` — 四大商业模板完整美学指令、强制注入词、禁忌与匹配速查表
 * `references/platform-syntax.md` — Sora / Runway / 可灵 / 即梦 / 海螺完整语法差异、推荐结构与跨平台强制注入词
 * `references/narrative-and-diagnosis.md` — 控制理念方法论完整版、版本拆解与执行转化细则、纪录片/品牌片专属原则
+* `references/capability-matrix.md` — 模型能力矩阵与生成前探测五问（V2.1）
+* `references/post-generation-protocol.md` — 生成后验收协议：测试分级、实测评分、归因树、迭代预算（V2.1）
+* `references/failure-cases.md` — 失败案例库：条目模板、种子案例与沉淀流程（V2.1）
+* `references/production-integration.md` — 参考图准入、多段拼接一致性、团队挂载点（V2.1）
+* `schema/constitution-package.schema.json` — 机器可读制作包 JSON Schema（V2.1）
+* `tools/lint_prompt.py` — 提示词 Lint 工具，10 条可程序化规则（V2.1）
 
 —— 视频生成宪法 V2.0 ——

@@ -1,0 +1,385 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "constitution-package.schema.json",
+  "title": "Video Generation Constitution Package V2.1",
+  "description": "《视频生成宪法》机器可读制作包契约。用于：AI 产出 → 渲染管线/质检 Agent → 诊断模式 diff 两版差异。所有 L-1~L3 层的决策以结构化字段落盘，与人类可读的 Markdown 输出一一对应。",
+  "type": "object",
+  "required": ["constitution_version", "meta", "commercial", "task", "state", "phrases", "final_prompts"],
+  "additionalProperties": true,
+  "properties": {
+    "constitution_version": {
+      "type": "string",
+      "const": "2.1",
+      "description": "生成该制作包的宪法版本"
+    },
+    "meta": {
+      "type": "object",
+      "required": ["project_title", "mode"],
+      "properties": {
+        "project_title": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "mode": {
+          "type": "string",
+          "enum": ["planning", "generation", "diagnosis", "split", "execute"],
+          "description": "五种工作模式之一（宪法 PART H）"
+        },
+        "target_consumer": {
+          "type": "string",
+          "description": "制作包消费方：human-review / video-model / render-pipeline / qc-agent"
+        }
+      }
+    },
+    "commercial": {
+      "type": "object",
+      "description": "L-1 立意与商业层",
+      "required": ["controlling_idea", "template", "channel", "audience"],
+      "properties": {
+        "controlling_idea": {
+          "type": "string",
+          "minLength": 6,
+          "description": "控制理念：完整判断句，不是词组。应能通过反命题测试"
+        },
+        "controlling_idea_level": {
+          "type": "integer",
+          "enum": [1, 2, 3],
+          "description": "1=复读需求 2=翻译需求 3=超于需求"
+        },
+        "template": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D", "none"],
+          "description": "商业模板。none 时须在 inference_notes 说明兜底理由"
+        },
+        "scene_amendment": {
+          "type": "string",
+          "description": "启用的场景修正案：dance/sports/fight/dialogue/product/multi_person/self_recorded/vehicles/stylized，可多值逗号分隔"
+        },
+        "channel": { "type": "string" },
+        "commercial_goal": { "type": "string" },
+        "audience": { "type": "string" },
+        "tone": { "type": "string" },
+        "inferences": {
+          "type": "array",
+          "description": "所有 [补全推断] 项，保证可被用户识别和推翻",
+          "items": {
+            "type": "object",
+            "required": ["field", "value"],
+            "properties": {
+              "field": { "type": "string" },
+              "value": { "type": "string" },
+              "rationale": { "type": "string" }
+            }
+          }
+        },
+        "conflict_rulings": {
+          "type": "array",
+          "description": "[冲突裁决] 记录，裁决链：渠道商业目标 > 观众体验 > 风格美学 > 用户字面措辞",
+          "items": {
+            "type": "object",
+            "required": ["conflict", "ruling"],
+            "properties": {
+              "conflict": { "type": "string" },
+              "ruling": { "type": "string" },
+              "priority_applied": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "description": "任务定义",
+      "required": ["type", "target_model", "duration_seconds", "aspect_ratio"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["T2V", "I2V", "FL2V", "L2V"],
+          "description": "参考帧关系。属于强制澄清例外，不得推断"
+        },
+        "target_model": { "type": "string" },
+        "duration_seconds": { "type": "number", "minimum": 1 },
+        "aspect_ratio": {
+          "type": "string",
+          "pattern": "^\\d+:\\d+$"
+        },
+        "fps": { "type": "integer", "enum": [24, 25, 30, 60] },
+        "motion_intensity": { "type": "string", "enum": ["low", "medium", "high"] }
+      }
+    },
+    "state": {
+      "type": "object",
+      "description": "状态模型（宪法 PART B.2）",
+      "required": ["identity_invariants", "initial_state", "terminal_state"],
+      "properties": {
+        "identity_invariants": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "structural_invariants": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "dynamic_states": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "initial_state": { "type": "string" },
+        "terminal_state": {
+          "type": "string",
+          "minLength": 4,
+          "description": "必须具体：位置/朝向/姿态/构图。不得只写'漂亮姿势'"
+        },
+        "loop_required": { "type": "boolean" }
+      }
+    },
+    "phrases": {
+      "type": "array",
+      "description": "事件驱动的 Visual Phrase 序列（宪法 PART D.1）。禁止以时间戳为组织轴",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "time_start", "time_end", "event", "primary_objective"],
+        "properties": {
+          "id": { "type": "integer" },
+          "time_start": { "type": "number", "minimum": 0 },
+          "time_end": { "type": "number" },
+          "event": {
+            "type": "string",
+            "enum": [
+              "establishment", "advance", "contrast", "climax", "recovery", "ending",
+              "emotional_setup", "micro_trigger", "tension", "resolution",
+              "custom"
+            ],
+            "description": "叙事六角色（establishment/advance/contrast/climax/recovery/ending）或商业四事件轴（emotional_setup/micro_trigger/tension/resolution）"
+          },
+          "theme": { "type": "string" },
+          "primary_objective": {
+            "type": "string",
+            "minLength": 4,
+            "description": "本段唯一最重要的视觉目标"
+          },
+          "protected": { "type": "array", "items": { "type": "string" } },
+          "secondary": { "type": "array", "items": { "type": "string" } },
+          "relaxable": { "type": "array", "items": { "type": "string" } },
+          "guard_strategy": {
+            "type": "string",
+            "enum": ["simplify", "protect", "stagger", "recover", "none"],
+            "description": "本段采用的护航手段（宪法 PART C.2）"
+          }
+        }
+      }
+    },
+    "causal_chains": {
+      "type": "array",
+      "description": "因果动作链（宪法 PART D.2）：State→Force→Propagation→Transition→NewState→Inheritance",
+      "items": {
+        "type": "object",
+        "required": ["id", "state", "force", "new_state", "inheritance"],
+        "properties": {
+          "id": { "type": "integer" },
+          "state": { "type": "string" },
+          "force": { "type": "string" },
+          "propagation": { "type": "string" },
+          "transition": { "type": "string" },
+          "new_state": { "type": "string" },
+          "inheritance": { "type": "string" }
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "description": "摄影机本体论（宪法 PART E.1）",
+      "properties": {
+        "position": { "type": "string" },
+        "height": { "type": "string" },
+        "operator": {
+          "type": "string",
+          "description": "现实操作者：手持/三脚架/摄影师跟拍/无人机/桌面固定。不得为空且必须可被现实解释"
+        },
+        "movement": { "type": "string" },
+        "lens_feel": { "type": "string" },
+        "subject_camera_stagger": {
+          "type": "string",
+          "description": "主体复杂度×摄影复杂度的错峰安排"
+        }
+      },
+      "required": ["operator"]
+    },
+    "secondary_physics": {
+      "type": "array",
+      "description": "次级运动必须响应主运动（宪法 PART D.4）",
+      "items": {
+        "type": "object",
+        "required": ["element", "responds_to"],
+        "properties": {
+          "element": { "type": "string" },
+          "responds_to": { "type": "string" },
+          "behavior": { "type": "string" }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "description": "声音三层职责 + Beat-Action Mapping（宪法 PART E.4）",
+      "properties": {
+        "ambient": { "type": "string" },
+        "action_sounds": { "type": "string" },
+        "dialogue": {
+          "type": "string",
+          "description": "对白原样保留文本与标点；说话者用 (S1)(S2) 稳定 ID"
+        },
+        "music": { "type": "string" },
+        "beat_action_map": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["music_event", "visual_event"],
+            "properties": {
+              "music_event": { "type": "string" },
+              "visual_event": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "prompt_budget": {
+      "type": "object",
+      "description": "条件预算（宪法 PART C.4），各字段为百分比，总和应为 100",
+      "properties": {
+        "subject_action": { "type": "number" },
+        "camera": { "type": "number" },
+        "environment": { "type": "number" },
+        "audio": { "type": "number" },
+        "guardrails": { "type": "number" }
+      }
+    },
+    "risk_register": {
+      "type": "array",
+      "description": "风险登记表（宪法 PART C.2）。risk_score = salience×fragility×competition×duration",
+      "items": {
+        "type": "object",
+        "required": ["node", "salience", "fragility", "competition", "duration", "mitigation"],
+        "properties": {
+          "node": { "type": "string" },
+          "salience": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "fragility": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "competition": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "duration": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "mitigation": {
+            "type": "string",
+            "enum": ["simplify", "protect", "stagger", "recover"]
+          }
+        }
+      }
+    },
+    "final_prompts": {
+      "type": "object",
+      "description": "最终生产提示词（双语并列；目标模型明确时只填对应语言）",
+      "required": [],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 20,
+          "description": "英文版：Sora / Runway / H3"
+        },
+        "zh": {
+          "type": "string",
+          "minLength": 10,
+          "description": "中文版：可灵 / 即梦 / 海螺"
+        }
+      }
+    },
+    "key_guardrails": {
+      "type": "array",
+      "description": "关键护栏 3-8 项，禁止堆砌负面词",
+      "maxItems": 8,
+      "items": { "type": "string" }
+    },
+    "reference_images": {
+      "type": "array",
+      "description": "多参考图的 Reference Priority Map（宪法 PART F.2）",
+      "items": {
+        "type": "object",
+        "required": ["image", "responsible_for"],
+        "properties": {
+          "image": { "type": "string" },
+          "responsible_for": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["identity", "outfit", "body_proportions", "environment", "lighting", "composition", "pose", "terminal_state"]
+            }
+          },
+          "admission_passed": {
+            "type": "boolean",
+            "description": "是否通过参考图准入检查（production-integration.md §一）"
+          }
+        }
+      }
+    },
+    "hardest_test": {
+      "type": "object",
+      "description": "最难 4 秒测试（宪法 PART H.3）",
+      "properties": {
+        "time_range": { "type": "string" },
+        "targets": { "type": "array", "items": { "type": "string" } },
+        "first_fix_if_failed": { "type": "string" },
+        "verdict": {
+          "type": "string",
+          "enum": ["pending", "pass", "fail"],
+          "description": "生成后回填（post-generation-protocol.md）"
+        }
+      }
+    },
+    "post_production": {
+      "type": "object",
+      "description": "后期与投放备注",
+      "properties": {
+        "logo_space": { "type": "string" },
+        "subtitle_safe_area": { "type": "string" },
+        "color_notes": { "type": "string" },
+        "ab_variants": { "type": "array", "items": { "type": "string" } },
+        "copyright_notes": { "type": "string" }
+      }
+    },
+    "quality_gate": {
+      "type": "object",
+      "description": "三段质量门结果（宪法 PART K）",
+      "properties": {
+        "delivery_checks_passed": { "type": "boolean" },
+        "competition_check_passed": { "type": "boolean" },
+        "self_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "低于 85 不得交付，须自动修订"
+        },
+        "lint_report": {
+          "type": "string",
+          "description": "tools/lint_prompt.py 的机器检查结果摘要"
+        }
+      }
+    },
+    "iteration_log": {
+      "type": "array",
+      "description": "迭代日志：每轮只改 1-3 变量（宪法 PART H.4），供 diagnosis 模式 diff",
+      "items": {
+        "type": "object",
+        "required": ["version", "changed_variables"],
+        "properties": {
+          "version": { "type": "string" },
+          "changed_variables": {
+            "type": "array",
+            "maxItems": 3,
+            "items": { "type": "string" }
+          },
+          "result": { "type": "string" },
+          "kept_frozen": {
+            "type": "array",
+            "description": "已成功、本轮必须保持不动的内容"
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 > 让 AI 帮你写出"从头到尾都不崩"的视频提示词——并且先想清楚这条视频为什么值得拍
 >
-> 版本 2.0 ｜ 2026-09
+> 版本 2.1 ｜ 2026-09
 
 ## 这是什么
 
@@ -54,6 +54,15 @@ V2.0 把体系升级为**五层架构**，在生成控制之前加入了缺失�
 ### 6. 三段质量门 + 100 分验收体系
 
 交付前自动过三道门：**交付完整性 8 项硬检查 → 条件竞争 12 项自查 → 100 分十维自检**。90 分以上可发布，85 分以下自动修订后再交付。
+
+### 7. 四个对外接口（V2.1 新增）
+
+按生产团队架构审计补齐的工程接口，让宪法从"导演的手册"升级为"团队的操作系统"：
+
+- **机器可读制作包**：`schema/constitution-package.schema.json` 定义 JSON 契约，制作包是角色间与迭代 diff 的唯一交接物；
+- **生成后验收协议**：T0-T4 测试分级判据、实测评分卡、失败归因树、迭代预算上限（防止无限重生成烧配额）；
+- **模型能力矩阵**：生成前五问探测（时长/参考图/音频/负面词/结构化字段），不硬写模型执行不了的指令；
+- **失败案例库 + Lint 工具**：`tools/lint_prompt.py` 对提示词做 10 条机器规则零漏检，失败经验跨项目沉淀复用。
 
 ## 快速上手
 
@@ -154,6 +163,12 @@ AI 会先确认模板与场景修正案，再按宪法输出：商业与立意�
 | `references/commercial-templates.md` | 四大商业模板完整规格、受众语调表、商业留白规范（可选注入） |
 | `references/platform-syntax.md` | 五平台语法差异、推荐结构与双语注入词（可选注入） |
 | `references/narrative-and-diagnosis.md` | 控制理念方法论、版本拆解/执行转化细则、叙事片专属原则（可选注入） |
+| `references/capability-matrix.md` | 模型能力矩阵与生成前探测五问（V2.1，可选注入） |
+| `references/post-generation-protocol.md` | 生成后验收协议：测试判据、评分卡、归因树、迭代预算（V2.1，可选注入） |
+| `references/failure-cases.md` | 失败案例库：条目模板、种子案例与沉淀流程（V2.1，可选注入） |
+| `references/production-integration.md` | 参考图准入、多段拼接一致性、团队挂载点（V2.1，可选注入） |
+| `schema/constitution-package.schema.json` | 机器可读制作包 JSON Schema（V2.1） |
+| `tools/lint_prompt.py` | 提示词 Lint 工具，10 条可程序化规则（V2.1） |
 | `视频生成宪法_Video_Generation_Constitution_v1.0.docx` | v1.0 完整正本（44 章方法论 + 模板与表格），生成层方法论存档 |
 | `CHANGELOG.md` | 版本演进记录 |
 
